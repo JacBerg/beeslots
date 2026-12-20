@@ -43,10 +43,14 @@ const FillerHeight = 30;
 const ColumnBias = 0.05;
 const MaxProgress = 1 + ColumnBias * BoardWidth;
 const RushSpeed = 3;
+const TextPadding = 16;
+const VisualMoneySpeed = 2;
 
 export class Machine {
     progress = MaxProgress;
     isRushing = false;
+    money = 0;
+    visualMoney = 0;
 
     constructor() {
         this.board = new Array(BoardWidth * BoardHeight);
@@ -81,6 +85,9 @@ export class Machine {
     }
 
     update(deltaTime, particles, image, width) {
+        this.visualMoney = (this.money - this.visualMoney)
+            * deltaTime * VisualMoneySpeed + this.visualMoney;
+
         if (this.isSpinDone()) {
             return;
         }
@@ -92,6 +99,7 @@ export class Machine {
 
         if (isAlmostDone) {
             particles.spawn(image, width);
+            this.money += 50;
         }
 
         if (this.isSpinDone()) {
@@ -145,5 +153,29 @@ export class Machine {
                 );
             }
         }
+
+        function drawOutlinedText(text, size) {
+            context.strokeStyle = "white";
+            context.lineWidth = 4;
+
+            context.fillStyle = "black";
+            context.font = `${size}px sans-serif`;
+            context.textAlign = "left";
+            context.textBaseline = "top";
+
+            context.strokeText(
+                text,
+                TextPadding,
+                TextPadding,
+            );
+
+            context.fillText(
+                text,
+                TextPadding,
+                TextPadding,
+            );
+        }
+
+        drawOutlinedText(`$${Math.ceil(this.visualMoney)}`, 40);
     }
 }
