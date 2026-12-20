@@ -1,0 +1,10 @@
+html, body {
+    background-color: gold;
+    margin: 0;
+    overflow: hidden;
+}
+
+#slotsCanvas {
+    width: 100%;
+    height: 100%;
+}
