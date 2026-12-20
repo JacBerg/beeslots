@@ -14,6 +14,8 @@ const context = canvas.getContext("2d");
 let lastTime = null;
 let width = 0;
 let height = 0;
+let joyfulBeeImage = new Image();
+joyfulBeeImage.src = "assets/JoyfulBee.png";
 
 function onFrame(time) {
     lastTime ??= time;
@@ -34,6 +36,12 @@ function onFrame(time) {
         "Bee Slots!!!!",
         width / 2 + 100 * Math.sin(time * 2),
         height / 2 + 100 * Math.cos(time * 4),
+    );
+
+    context.drawImage(
+        joyfulBeeImage,
+        width / 2 + 100 * Math.cos(time * 2),
+        height / 2 + 100 * Math.sin(time * 4),
     );
 
     context.restore();
