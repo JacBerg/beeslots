@@ -42,9 +42,11 @@ function easeInOutQuad(x) {
 const FillerHeight = 30;
 const ColumnBias = 0.05;
 const MaxProgress = 1 + ColumnBias * BoardWidth;
+const RushSpeed = 3;
 
 export class Machine {
     progress = MaxProgress;
+    isRushing = false;
 
     constructor() {
         this.board = new Array(BoardWidth * BoardHeight);
@@ -84,7 +86,7 @@ export class Machine {
         }
 
         const previousProgress = this.progress;
-        this.progress += deltaTime;
+        this.progress += deltaTime * (this.isRushing ? RushSpeed : 1);
 
         const isAlmostDone = previousProgress < 1 && this.progress >= 1;
 
@@ -108,6 +110,7 @@ export class Machine {
 
     endSpin() {
         this.progress = MaxProgress;
+        this.isRushing = false;
 
         const rowCountToRemove = this.currentRowCount() - BoardHeight;
         this.board.splice(0, rowCountToRemove * BoardWidth);

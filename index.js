@@ -119,7 +119,7 @@ function onResize() {
 window.addEventListener("resize", () => onResize);
 window.addEventListener("click", () => {
     if (!machine.isSpinDone()) {
-        machine.endSpin();
+        machine.isRushing = true;
     } else {
         machine.nextResult(spin());
     }
