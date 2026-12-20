@@ -1,3 +1,5 @@
+import { Particles } from "./particles.js";
+
 console.log("Bee slots!!!");
 
 /**
@@ -17,11 +19,15 @@ let height = 0;
 let joyfulBeeImage = new Image();
 joyfulBeeImage.src = "assets/JoyfulBee.png";
 
+const particles = new Particles();
+
 function onFrame(time) {
     lastTime ??= time;
     const deltaTime = (time - lastTime) / 1000;
     lastTime = time;
     time /= 1000;
+
+    particles.update(deltaTime, height);
 
     context.save();
 
@@ -43,6 +49,8 @@ function onFrame(time) {
         width / 2 + 100 * Math.cos(time * 2),
         height / 2 + 100 * Math.sin(time * 4),
     );
+
+    particles.draw(context);
 
     context.restore();
     requestAnimationFrame(onFrame);
@@ -105,6 +113,9 @@ function onResize() {
 }
 
 window.addEventListener("resize", () => onResize);
+window.addEventListener("click", () => {
+    particles.spawn(joyfulBeeImage, width);
+});
 
 onResize();
 requestAnimationFrame(onFrame);
