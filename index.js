@@ -1,3 +1,4 @@
+import { Machine } from "./machine.js";
 import { Particles } from "./particles.js";
 
 console.log("Bee slots!!!");
@@ -19,6 +20,7 @@ let height = 0;
 let joyfulBeeImage = new Image();
 joyfulBeeImage.src = "assets/JoyfulBee.png";
 
+const machine = new Machine();
 const particles = new Particles();
 
 function onFrame(time) {
@@ -27,6 +29,7 @@ function onFrame(time) {
     lastTime = time;
     time /= 1000;
 
+    machine.update(deltaTime, particles, joyfulBeeImage, width);
     particles.update(deltaTime, height);
 
     context.save();
@@ -34,22 +37,23 @@ function onFrame(time) {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.scale(window.devicePixelRatio, window.devicePixelRatio);
 
-    context.fillStyle = "black";
-    context.font = "40px Arial";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillText(
-        "Bee Slots!!!!",
-        width / 2 + 100 * Math.sin(time * 2),
-        height / 2 + 100 * Math.cos(time * 4),
-    );
+    // context.fillStyle = "black";
+    // context.font = "40px Arial";
+    // context.textAlign = "center";
+    // context.textBaseline = "middle";
+    // context.fillText(
+    //     "Bee Slots!!!!",
+    //     width / 2 + 100 * Math.sin(time * 2),
+    //     height / 2 + 100 * Math.cos(time * 4),
+    // );
 
-    context.drawImage(
-        joyfulBeeImage,
-        width / 2 + 100 * Math.cos(time * 2),
-        height / 2 + 100 * Math.sin(time * 4),
-    );
+    // context.drawImage(
+    //     joyfulBeeImage,
+    //     width / 2 + 100 * Math.cos(time * 2),
+    //     height / 2 + 100 * Math.sin(time * 4),
+    // );
 
+    machine.draw(context, 0, 0, width, height);
     particles.draw(context);
 
     context.restore();
@@ -114,7 +118,11 @@ function onResize() {
 
 window.addEventListener("resize", () => onResize);
 window.addEventListener("click", () => {
-    particles.spawn(joyfulBeeImage, width);
+    if (!machine.isSpinDone()) {
+        machine.endSpin();
+    } else {
+        machine.nextResult(spin());
+    }
 });
 
 onResize();
