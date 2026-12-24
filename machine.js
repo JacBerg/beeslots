@@ -9,10 +9,23 @@ export const Tier = {
 };
 
 const TierColors = {
-    [Tier.Low]: "gray",
-    [Tier.Medium]: "blue",
-    [Tier.High]: "yellow",
-    [Tier.Top]: "red",
+    [Tier.Low]: "lightgray",
+    [Tier.Medium]: "lightblue",
+    [Tier.High]: "lightyellow",
+    [Tier.Top]: "yellow",
+};
+
+function ImageFromSrc(src) {
+    const image = new Image();
+    image.src = src;
+    return image;
+}
+
+const TierImages = {
+    [Tier.Low]: ImageFromSrc("assets/LumpOfCoal.png"),
+    [Tier.Medium]: ImageFromSrc("assets/ChristmasTree.png"),
+    [Tier.High]: ImageFromSrc("assets/Beeckson.png"),
+    [Tier.Top]: ImageFromSrc("assets/JoyfulBee.png"),
 };
 
 export function rollCell() {
@@ -49,8 +62,13 @@ const VisualMoneySpeed = 2;
 export class Machine {
     progress = MaxProgress;
     isRushing = false;
-    money = 0;
+    money = 300;
     visualMoney = 0;
+    bet = 50;
+
+    nextPayout = 0;
+    previousBet = 0;
+    highlightedTiles = [];
 
     constructor() {
         this.board = new Array(BoardWidth * BoardHeight);
@@ -66,7 +84,11 @@ export class Machine {
         return this.progress >= MaxProgress;
     }
 
-    nextResult(spinResult) {
+    nextResult(spinResult, bet, payout) {
+        this.money -= bet;
+        this.previousBet = bet;
+        this.nextPayout = payout;
+
         if (!this.isSpinDone()) {
             this.endSpin();
         }
@@ -84,9 +106,10 @@ export class Machine {
         return this.board.length / BoardWidth;
     }
 
-    update(deltaTime, particles, image, width) {
-        this.visualMoney = (this.money - this.visualMoney)
-            * deltaTime * VisualMoneySpeed + this.visualMoney;
+    update(deltaTime, particles, width) {
+        this.visualMoney =
+            (this.money - this.visualMoney) * deltaTime * VisualMoneySpeed +
+            this.visualMoney;
 
         if (this.isSpinDone()) {
             return;
@@ -98,8 +121,11 @@ export class Machine {
         const isAlmostDone = previousProgress < 1 && this.progress >= 1;
 
         if (isAlmostDone) {
-            particles.spawn(image, width);
-            this.money += 50;
+            this.money += this.nextPayout;
+
+            if (this.nextPayout > this.previousBet) {
+                particles.spawn(TierImages[Tier.Top], width);
+            }
         }
 
         if (this.isSpinDone()) {
@@ -124,6 +150,10 @@ export class Machine {
         this.board.splice(0, rowCountToRemove * BoardWidth);
     }
 
+    currentBet() {
+        return Math.min(this.bet, this.money);
+    }
+
     draw(context, x, y, width, height) {
         const size = Math.min(width, height);
         x += (width - size) / 2;
@@ -144,38 +174,80 @@ export class Machine {
                 const tier = this.board[tileX + tileY * BoardWidth];
                 const color = TierColors[tier];
 
+                const visualX = x + tileX * tileWidth;
+                const visualY = y + (tileY - columnY) * tileHeight;
+
                 context.fillStyle = color;
-                context.fillRect(
-                    x + tileX * tileWidth,
-                    y + (tileY - columnY) * tileHeight,
+                context.fillRect(visualX, visualY, tileWidth, tileHeight);
+
+                const image = TierImages[tier];
+
+                context.drawImage(
+                    image,
+                    visualX,
+                    visualY,
                     tileWidth,
                     tileHeight,
                 );
             }
         }
 
-        function drawOutlinedText(text, size) {
-            context.strokeStyle = "white";
-            context.lineWidth = 4;
+        if (this.isSpinDone()) {
+            context.strokeStyle = "gold";
+            context.lineWidth = 5;
 
-            context.fillStyle = "black";
-            context.font = `${size}px sans-serif`;
-            context.textAlign = "left";
-            context.textBaseline = "top";
-
-            context.strokeText(
-                text,
-                TextPadding,
-                TextPadding,
-            );
-
-            context.fillText(
-                text,
-                TextPadding,
-                TextPadding,
-            );
+            for (const tile of this.highlightedTiles) {
+                context.strokeRect(
+                    x + tile.x * tileWidth,
+                    y + tile.y * tileHeight,
+                    tileWidth,
+                    tileHeight,
+                );
+            }
         }
 
-        drawOutlinedText(`$${Math.ceil(this.visualMoney)}`, 40);
+        Machine.drawOutlinedText(
+            context,
+            `$${Math.ceil(this.visualMoney)}`,
+            TextPadding,
+            TextPadding,
+            40,
+        );
+        Machine.drawOutlinedText(
+            context,
+            `Bet: ${this.currentBet()}`,
+            TextPadding,
+            40 + TextPadding,
+            40,
+        );
+
+        if (this.money <= 0 && this.isSpinDone()) {
+            Machine.drawOutlinedText(
+                context,
+                `You lose!`,
+                width / 2,
+                height / 2,
+                40,
+            );
+        }
+    }
+
+    static drawOutlinedText(context, text, x, y, size, isCentered = false) {
+        context.strokeStyle = "white";
+        context.lineWidth = 4;
+
+        context.fillStyle = "black";
+        context.font = `${size}px sans-serif`;
+
+        if (isCentered) {
+            context.textAlign = "center";
+            context.textBaseline = "middle";
+        } else {
+            context.textAlign = "left";
+            context.textBaseline = "top";
+        }
+
+        context.strokeText(text, x, y);
+        context.fillText(text, x, y);
     }
 }

@@ -17,8 +17,6 @@ const context = canvas.getContext("2d");
 let lastTime = null;
 let width = 0;
 let height = 0;
-let joyfulBeeImage = new Image();
-joyfulBeeImage.src = "assets/JoyfulBee.png";
 
 const machine = new Machine();
 const particles = new Particles();
@@ -29,29 +27,14 @@ function onFrame(time) {
     lastTime = time;
     time /= 1000;
 
-    machine.update(deltaTime, particles, joyfulBeeImage, width);
+    machine.update(deltaTime, particles, width);
     particles.update(deltaTime, height);
 
     context.save();
 
-    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "goldenrod";
+    context.fillRect(0, 0, canvas.width, canvas.height);
     context.scale(window.devicePixelRatio, window.devicePixelRatio);
-
-    // context.fillStyle = "black";
-    // context.font = "40px Arial";
-    // context.textAlign = "center";
-    // context.textBaseline = "middle";
-    // context.fillText(
-    //     "Bee Slots!!!!",
-    //     width / 2 + 100 * Math.sin(time * 2),
-    //     height / 2 + 100 * Math.cos(time * 4),
-    // );
-
-    // context.drawImage(
-    //     joyfulBeeImage,
-    //     width / 2 + 100 * Math.cos(time * 2),
-    //     height / 2 + 100 * Math.sin(time * 4),
-    // );
 
     machine.draw(context, 0, 0, width, height);
     particles.draw(context);
@@ -61,9 +44,9 @@ function onFrame(time) {
 }
 
 const Tier = {
-    Low: 1, 
-    Medium: 2, 
-    High: 3, 
+    Low: 1,
+    Medium: 2,
+    High: 3,
     Top: 4,
 };
 
@@ -73,15 +56,12 @@ function rollCell() {
 
     if (rand <= 50) {
         symbolTier = Tier.Low;
-    }
-    if (rand > 50 && rand <= 85) {
-        symbolTier  = Tier.Medium;
-    }
-    if (rand > 85 && rand <= 95) {
-        symbolTier  = Tier.High;
-    }
-    if (rand > 95 && rand <= 100) {
-        symbolTier  = Tier.Top;
+    } else if (rand <= 70) {
+        symbolTier = Tier.Medium;
+    } else if (rand <= 90) {
+        symbolTier = Tier.High;
+    } else {
+        symbolTier = Tier.Top;
     }
 
     return symbolTier;
@@ -100,7 +80,7 @@ function spin() {
 const gridHeight = 7;
 const gridWidth = 7;
 
-class Cell { 
+class Cell {
     constructor(x, y, group, tier) {
         this.x = x;
         this.y = y;
@@ -109,9 +89,47 @@ class Cell {
     }
 }
 
+function findClusterFrom(clusterGrid, x, y) {
+    let index = x + y * gridWidth;
+    let currentTier = clusterGrid[index].tier;
+
+    const dirs = [
+        { x: -1, y: 0 },
+        { x: 1, y: 0 },
+        { x: 0, y: -1 },
+        { x: 0, y: 1 },
+    ];
+
+    for (const dir of dirs) {
+        const neighborX = x + dir.x;
+        const neighborY = y + dir.y;
+
+        if (
+            neighborX >= 0 &&
+            neighborX < gridWidth &&
+            neighborY >= 0 &&
+            neighborY < gridHeight
+        ) {
+            let newIndex = neighborX + neighborY * gridWidth;
+
+            if (
+                currentTier === clusterGrid[newIndex].tier &&
+                !clusterGrid[newIndex].group
+            ) {
+                const group = clusterGrid[index].group;
+                clusterGrid[newIndex].group = group;
+                group.combo += 1;
+                group.tiles.push({ x: neighborX, y: neighborY });
+
+                findClusterFrom(clusterGrid, neighborX, neighborY);
+            }
+        }
+    }
+}
+
 function findClusters(grid) {
-    clusterGrid = []
-    totalGroups = []
+    const clusterGrid = [];
+    const totalGroups = [];
 
     for (let y = 0; y < gridHeight; y++) {
         for (let x = 0; x < gridWidth; x++) {
@@ -124,79 +142,97 @@ function findClusters(grid) {
     for (let y = 0; y < gridHeight; y++) {
         for (let x = 0; x < gridWidth; x++) {
             let index = x + y * gridWidth;
+
+            if (clusterGrid[index].group) {
+                continue;
+            }
+
             let currentTier = clusterGrid[index].tier;
+            let newGroup = { combo: 1, tier: currentTier, tiles: [{ x, y }] };
+            clusterGrid[index].group = newGroup;
+            totalGroups.push(newGroup);
 
-            dirs = [{ x: -1, y: 0}, {x: 1, y: 0}, {x: 0, y: -1}, {x: 0, y: 1}]
-
-            for (const dir of dirs) { 
-                neighborX = x + dir.x
-                neighborY = y + dir.y
-
-                if (neighborX >= 0 && neighborX < gridWidth && 
-                    neighborY >= 0 && neighborY < gridHeight) {
-
-                let newIndex = neighborX + neighborY * gridWidth;
-                
-                if (currentTier === clusterGrid[newIndex].tier && clusterGrid[newIndex].group) {
-                        clusterGrid[index].group = clusterGrid[newIndex].group;
-                        clusterGrid[index].group.combo += 1;
-                        break;
-                    }
-                }
-            }
-            
-            if (!clusterGrid[index].group)
-            {
-                let newGroup = { combo: 1, tier: currentTier };
-                clusterGrid[index].group = newGroup;
-                totalGroups.push(newGroup);
-            }
+            findClusterFrom(clusterGrid, x, y);
         }
     }
     return totalGroups;
 }
 
-let threshold = 5
-function evalGroups(totalGroups, bet) {
-    let totalPayout = 0
+let threshold = 5;
+function evalGroups(totalGroups, bet, highlightedTiles) {
+    let totalPayout = 0;
     for (let group of totalGroups) {
+        let multiplier = 0;
+
         if (group.combo >= threshold) {
-            switch (group.tier) {
-                case 1: // Low
-                    multiplier = (0.1 * group.combo) - (0.1 * (threshold - 1));
-                    break;
-                case 2: // Med
-                    multiplier = (1   * group.combo) - (1 * (threshold - 1));
-                    break;
-                case 3: // High
-                    multiplier = (4   * group.combo) - (4 * (threshold - 1));
-                    break;
-                case 4: // Top
-                    multiplier = (9   * group.combo) - (9 * (threshold - 1));
-                    break;
-            }
+            let tierFactor = [0.05, 1, 4, 9][group.tier - 1];
+            multiplier = multiplier =
+                tierFactor * group.combo - tierFactor * (threshold - 1);
+            highlightedTiles.push(...group.tiles);
         }
+
         let payout = multiplier * bet;
-        totalPayout += payout
+        totalPayout += payout;
     }
-    return totalPayout
+    return Math.ceil(totalPayout);
 }
 
 function onResize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
+    width = canvas.offsetWidth;
+    height = canvas.offsetHeight;
 
     canvas.width = width * window.devicePixelRatio;
     canvas.height = height * window.devicePixelRatio;
 }
 
-window.addEventListener("resize", () => onResize);
-window.addEventListener("click", () => {
+new ResizeObserver(() => onResize);
+
+function spinOrRush() {
     if (!machine.isSpinDone()) {
         machine.isRushing = true;
     } else {
-        machine.nextResult(spin());
+        machine.highlightedTiles = [];
+
+        const currentBet = machine.currentBet();
+        const spinResult = spin();
+        const clusters = findClusters(spinResult);
+        const payout = evalGroups(
+            clusters,
+            currentBet,
+            machine.highlightedTiles,
+        );
+
+        machine.nextResult(spinResult, currentBet, payout);
     }
+}
+
+canvas.addEventListener("click", () => {
+    if (machine.money <= 0 && this.isSpinDone()) {
+        machine = new Machine();
+        return;
+    }
+
+    spinOrRush();
+});
+
+document.getElementById("buttonBet50").addEventListener("click", () => {
+    machine.bet = 50;
+});
+
+document.getElementById("buttonBet100").addEventListener("click", () => {
+    machine.bet = 100;
+});
+
+document.getElementById("buttonBet250").addEventListener("click", () => {
+    machine.bet = 250;
+});
+
+document.getElementById("buttonBet1000").addEventListener("click", () => {
+    machine.bet = 1000;
+});
+
+document.getElementById("buttonSpin").addEventListener("click", () => {
+    spinOrRush();
 });
 
 onResize();
