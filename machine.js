@@ -193,7 +193,7 @@ export class Machine {
         }
 
         if (this.isSpinDone()) {
-            context.strokeStyle = "gold";
+            context.strokeStyle = "DarkMagenta";
             context.lineWidth = 5;
 
             for (const tile of this.highlightedTiles) {
